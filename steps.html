@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>JOMFIT steps</title>
+<meta name="claude:search" content="A phone page where a patient types daily step counts for the past week, sees the weekly average and sends it to the clinic. Bright colours with people walking past flags. Malay and English. Also called a step diary.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<style>.pg{max-width:560px;margin:0 auto;padding:14px 16px 48px}.pg .hero{height:230px}.pg .hero svg.scene{height:62%;top:auto;bottom:0}.d{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;margin:8px 0}.d input{text-align:right;font-size:19px;font-weight:700}.d small{display:block;color:var(--mute)}.go{width:100%;min-height:54px;font-size:18px;margin-top:12px}</style>
+</head>
+<body class="c-act">
+<main class="pg" id="pg"></main>
+<script src="config.js"></script>
+<script src="art.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), h = new URLSearchParams(location.hash.slice(1)), key = h.get('k') || '', dep = h.get('u') || '', demo = location.hash === '#demo' || dep === 'demo', ok = demo || (/^[a-f0-9]{32}$/.test(key) && /^[\w-]{20,200}$/.test(dep));
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), K = 'jomfit_steps_' + (demo ? 'demo' : key.slice(0, 8));
+  let mem = {}, lang = ls('jomfit_lang') || 'ms', back = 0, msg = null, busy = false; try { mem = JSON.parse(ls(K) || '{}'); } catch (e) { }
+  const T = { ms: { t: 'Langkah saya', s: 'Masukkan langkah harian anda', y: 'Semalam', send: 'Hantar kepada klinik', sending: 'Menghantar…', avg: 'purata langkah sehari', of: n => `daripada ${n} hari minggu ini`, need: 'Isi sekurang-kurangnya 4 hari untuk melihat purata.', where: 'Di mana jumlah langkah saya?', w: ['iPhone atau Apple Watch: aplikasi Kesihatan (Health), Langkah.', 'Samsung: aplikasi Samsung Health, Langkah.', 'Fitbit: aplikasi Fitbit, Langkah.', 'Jam lain: aplikasi jam tersebut.', 'Tiada jam? Telefon anda juga mengira langkah jika dibawa bersama.'], older: 'Minggu sebelum', newer: 'Minggu ini', blank: 'Biarkan kosong jika tidak tahu. Jangan teka.', okm: n => `Terima kasih! ${n} hari telah dihantar.`, prv: 'Halaman ini hanya menghantar jumlah langkah. Ia tidak memaparkan rekod kesihatan anda. Jangan kongsi pautan ini.', stop: 'Berhenti berjalan dan dapatkan bantuan jika sakit dada, pengsan atau sesak nafas.', e: { link: 'Pautan ini tidak lagi sah. Minta pautan baharu di klinik.', closed: 'Program anda telah tamat. Hubungi klinik.', values: 'Semak nombor. Gunakan 0 hingga 100,000.', busy: 'Sila cuba lagi dalam satu jam.', net: 'Tidak dapat dihantar. Semak internet dan cuba lagi. Nombor anda masih disimpan di sini.', none: 'Isi sekurang-kurangnya satu hari.' } },
+    en: { t: 'My steps', s: 'Enter your daily steps', y: 'Yesterday', send: 'Send to the clinic', sending: 'Sending…', avg: 'average steps a day', of: n => `from ${n} days this week`, need: 'Fill in at least 4 days to see your average.', where: 'Where do I find my steps?', w: ['iPhone or Apple Watch: Health app, Steps.', 'Samsung: Samsung Health app, Steps.', 'Fitbit: Fitbit app, Steps.', 'Other watches: the app that came with the watch.', 'No watch? Your phone counts steps too when you carry it.'], older: 'Week before', newer: 'This week', blank: 'Leave a day blank if you do not know. Please do not guess.', okm: n => `Thank you! ${n} day${n > 1 ? 's' : ''} sent.`, prv: 'This page only sends step counts. It does not show your health record. Please keep this link to yourself.', stop: 'Stop walking and get help if you have chest pain, faint or cannot catch your breath.', e: { link: 'This link no longer works. Ask the clinic for a new one.', closed: 'Your programme has ended. Please contact the clinic.', values: 'Check the numbers. Use 0 to 100,000.', busy: 'Please try again in an hour.', net: 'Not sent. Check your internet and try again. Your numbers are still kept here.', none: 'Fill in at least one day.' } } };
+  const days = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - 1 - i - back * 7); return d; }), clean = v => String(v || '').replace(/[^\d]/g, '');
+  const avg = () => { const v = days().map(d => mem[iso(d)]).filter(x => x !== undefined && x !== '').map(Number); return { n: v.length, a: v.length > 3 ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null }; };
+  const avgBox = t => { const a = avg(); return a.a == null ? `<p class="mute" style="margin:0">${t.need}</p>` : `<div class="pic"><span class="ic" style="width:56px;height:56px">${ART.ICON.act}</span><div><div class="big">${a.a.toLocaleString()}</div>${t.avg}<br><span class="sm mute">${t.of(a.n)}</span></div></div>`; };
+  function draw() {
+    const t = T[lang]; document.documentElement.lang = lang; document.documentElement.dataset.look = APP.theme;
+    if (!ok) { $('pg').innerHTML = `<div class="card"><h1>${t.t}</h1><p>${t.e.link}</p></div>`; return; }
+    $('pg').innerHTML = `${demo ? '<p class="n w">Contoh sahaja / Example only: nothing is sent. <a href="index.html">Back to JOMFIT</a></p>' : ''}<div class="hero">${ART.scene}<div><h1>${t.t}</h1><p>${t.s}</p></div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><button data-b="${back ? 0 : 1}">${back ? t.newer : t.older}</button><span class="row"><button data-l="ms" class="${lang === 'ms' ? 'pri' : ''}" aria-pressed="${lang === 'ms'}">BM</button><button data-l="en" class="${lang === 'en' ? 'pri' : ''}" aria-pressed="${lang === 'en'}">EN</button></span></div>
+    <form class="card" id="f">${days().map((d, i) => `<label class="d"><span><b>${!back && !i ? t.y : d.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-GB', { weekday: 'long' })}</b><small>${d.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-GB', { day: 'numeric', month: 'long' })}</small></span><input id="d${i}" data-d="${iso(d)}" inputmode="numeric" maxlength="7" autocomplete="off" value="${clean(mem[iso(d)])}" placeholder="–"></label>`).join('')}<p class="sm mute" style="margin:10px 0 0">${t.blank}</p><button class="pri go" ${busy ? 'disabled' : ''}>${busy ? t.sending : t.send}</button><div id="msg" role="status" style="margin-top:10px">${msg ? `<p class="n ${msg[0]}" style="margin:0">${msg[1]}</p>` : ''}</div></form>
+    <div class="card" id="av">${avgBox(t)}</div><details class="card"><summary><b>${t.where}</b></summary><ul style="padding-left:20px;margin-bottom:0">${t.w.map(x => `<li>${x}</li>`).join('')}</ul></details><p class="sm mute">${t.stop}</p><p class="sm mute">${t.prv}</p>`;
+  }
+  const keep = () => ls(K, JSON.stringify(mem));
+  document.addEventListener('input', e => { const d = e.target.dataset.d; if (!d) return; const v = clean(e.target.value); if (v === '') delete mem[d]; else mem[d] = v; keep(); $('av').innerHTML = avgBox(T[lang]); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-l],[data-b]'); if (!b) return; if (b.dataset.l) { lang = b.dataset.l; ls('jomfit_lang', lang); } else back = +b.dataset.b; msg = null; draw(); });
+  document.addEventListener('submit', async e => {
+    e.preventDefault(); if (busy) return; const list = days().map(iso).filter(d => mem[d] !== undefined).map(d => ({ date: d, steps: +mem[d] })), t = T[lang];
+    if (!list.length) { msg = ['w', t.e.none]; return draw(); } if (list.some(x => x.steps > 100000)) { msg = ['w', t.e.values]; return draw(); }
+    if (demo) { msg = ['', t.okm(list.length)]; return draw(); }
+    busy = true; msg = null; draw(); let r; const c = new AbortController(), to = setTimeout(() => c.abort(), 45000);
+    try { r = await (await fetch(`https://script.google.com/macros/s/${dep}/exec`, { method: 'POST', body: JSON.stringify({ action: 'steps', key, days: list }), signal: c.signal })).json(); } catch (x) { r = { ok: false, error: 'net' }; } clearTimeout(to);
+    busy = false; msg = r.ok ? ['', T[lang].okm(r.saved)] : ['w', T[lang].e[r.error] || T[lang].e.net]; draw();
+  });
+  draw();
+}
+</script>
+</body>
+</html>
